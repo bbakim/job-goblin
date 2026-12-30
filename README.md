@@ -10,9 +10,9 @@ Working today:
 - **Tailored CVs.** Give it a job advert and it picks and orders the matching bullets from
   your profile, then writes a PDF of at most two pages. It never writes new claims.
 - **Job collection.** `npm run jobs:fetch` reads the public Greenhouse, Lever and Ashby boards
-  listed in `boards.yaml`, plus Reed and Adzuna if you add their free API keys to `.env`. It
+  listed in `boards.yaml`, plus Reed if you add its free API key to `.env`. It
   keeps UK developer jobs in a local SQLite file, hides copies and notices closed adverts.
-  The Reed and Adzuna parts are tested with sample data only so far.
+  The Reed part is tested with sample data only so far.
 - **Privacy check.** `npm run check:private` fails if a file that git would publish
   contains your personal data or a secret.
 

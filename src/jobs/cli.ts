@@ -23,9 +23,7 @@ async function fetchJobs(store: JobStore) {
     boardsSchema.parse(parse(readFileSync("boards.yaml", "utf8"))),
     process.env,
   );
-  for (const source of ["reed", "adzuna"] as const) {
-    if (!tasks.some((t) => t.source === source)) console.log(`${source}: skipped, no key in .env`);
-  }
+  if (!tasks.some((t) => t.source === "reed")) console.log("reed: skipped, no key in .env");
   const results = await runTasks(tasks);
   let added = 0;
   let closed = 0;
@@ -50,7 +48,7 @@ const pounds = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
 function formatSalary(salary: Salary | undefined) {
   if (!salary) return "salary not given";
   const range = [salary.min, salary.max].flatMap((n) => (n ? [pounds(n)] : []));
-  return [...new Set(range)].join(" - ") + (salary.predicted ? " (estimate)" : "");
+  return [...new Set(range)].join(" - ");
 }
 
 function listJobs(store: JobStore, options: { level: string; search?: string; limit: number }) {

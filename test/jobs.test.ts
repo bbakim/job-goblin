@@ -132,7 +132,7 @@ describe("parsers", () => {
     };
     expect(parsers.ashby(body, "acme")[0]).toMatchObject({
       locations: ["Berlin", "London"],
-      salary: { min: 55000, max: 70000, predicted: false },
+      salary: { min: 55000, max: 70000 },
     });
   });
   it("reed: reads British dates", () => {
@@ -159,25 +159,6 @@ describe("parsers", () => {
       descriptionComplete: false,
     });
   });
-  it("adzuna: marks a guessed salary", () => {
-    const body = {
-      count: 1,
-      results: [
-        {
-          id: 5,
-          title: "<strong>Java</strong> Developer",
-          redirect_url: "https://example.com/5",
-          salary_min: 51234.5,
-          salary_max: 51234.5,
-          salary_is_predicted: "1",
-        },
-      ],
-    };
-    expect(parsers.adzuna(body, "search")[0]).toMatchObject({
-      title: "Java Developer",
-      salary: { predicted: true },
-    });
-  });
   it("refuses an unexpected response instead of reporting no jobs", () => {
     expect(() => parsers.greenhouse({ error: "x" }, "acme")).toThrow();
   });
@@ -187,10 +168,10 @@ describe("parsers", () => {
 });
 
 describe("runTasks", () => {
-  const env = { ADZUNA_APP_ID: "id", ADZUNA_APP_KEY: "secret-key" };
+  const env = { REED_API_KEY: "secret-key" };
   it("only searches the sites that have a key", () => {
     expect(planTasks({ lever: ["a"] }, {}).map((t) => t.source)).toEqual(["lever"]);
-    expect(new Set(planTasks({}, env).map((t) => t.source))).toEqual(new Set(["adzuna"]));
+    expect(new Set(planTasks({}, env).map((t) => t.source))).toEqual(new Set(["reed"]));
   });
   it("retries a busy server, survives a broken source and never reports a key", async () => {
     const calls = new Map<string, number>();
@@ -198,7 +179,7 @@ describe("runTasks", () => {
       const url = String(input);
       const count = (calls.get(url) ?? 0) + 1;
       calls.set(url, count);
-      if (url.includes("adzuna")) throw new TypeError(`cannot reach ${url}`);
+      if (url.includes("reed")) throw new TypeError(`cannot reach ${url}`);
       if (url.includes("busy") && count === 1) return new Response("", { status: 429 });
       if (url.includes("gone")) return new Response("", { status: 404 });
       return Response.json([]);

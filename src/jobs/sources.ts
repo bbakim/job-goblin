@@ -110,31 +110,13 @@ const reed = z.object({
   ),
 });
 
-const adzuna = z.object({
-  count: z.number(),
-  results: z.array(
-    z.object({
-      id: z.coerce.string(),
-      title: z.string(),
-      company: nullish(z.object({ display_name: nullish(z.string()) })),
-      location: nullish(z.object({ display_name: nullish(z.string()) })),
-      description: nullish(z.string()),
-      redirect_url: z.url(),
-      created: nullish(z.string()),
-      salary_min: nullish(z.number()),
-      salary_max: nullish(z.number()),
-      salary_is_predicted: nullish(z.coerce.string()),
-    }),
-  ),
-});
-
 /** "London" + "GB" -> "London, GB", but "London, UK" already names its country. */
 const withCountry = (place = "", country = "") =>
   /\b(united kingdom|uk|gb)\b/i.test(place) ? place : [place, country].filter(Boolean).join(", ");
 
-function salary(min?: number, max?: number, currency = "GBP", predicted = false) {
+function salary(min?: number, max?: number, currency = "GBP") {
   if (currency !== "GBP" || (!min && !max)) return undefined;
-  return { min: min || undefined, max: max || undefined, predicted } satisfies Salary;
+  return { min: min || undefined, max: max || undefined } satisfies Salary;
 }
 
 /** Turns one API response into jobs. Throws when the response has an unexpected shape. */
@@ -225,21 +207,6 @@ export const parsers: Record<Source, (body: unknown, board: string) => Job[]> = 
         salary: salary(j.minimumSalary, j.maximumSalary, j.currency),
       };
     }),
-
-  adzuna: (body, board) =>
-    adzuna.parse(body).results.map((j) => ({
-      source: "adzuna",
-      board,
-      externalId: j.id,
-      title: htmlToText(j.title),
-      company: j.company?.display_name ?? "Unknown",
-      locations: unique([`${j.location?.display_name ?? ""}, UK`]),
-      description: htmlToText(j.description ?? ""),
-      descriptionComplete: false,
-      url: j.redirect_url,
-      postedAt: isoDate(j.created),
-      salary: salary(j.salary_min, j.salary_max, "GBP", j.salary_is_predicted === "1"),
-    })),
 };
 
 export const boardRequest: Record<"greenhouse" | "lever" | "ashby", (board: string) => Request> = {
@@ -264,16 +231,4 @@ export function reedRequest(key: string, keywords: string, location: string, ski
     url: `https://www.reed.co.uk/api/1.0/search?${query}`,
     headers: { Authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}` },
   };
-}
-
-export function adzunaRequest(id: string, key: string, what: string, where: string): Request {
-  const query = new URLSearchParams({
-    app_id: id,
-    app_key: key,
-    what,
-    ...(where && { where, distance: "30" }),
-    results_per_page: "50",
-    max_days_old: "30",
-  });
-  return { url: `https://api.adzuna.com/v1/api/jobs/gb/search/1?${query}` };
 }

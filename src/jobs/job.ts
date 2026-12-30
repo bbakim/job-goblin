@@ -1,11 +1,9 @@
-export const SOURCES = ["greenhouse", "lever", "ashby", "reed", "adzuna"] as const;
+export const SOURCES = ["greenhouse", "lever", "ashby", "reed"] as const;
 export type Source = (typeof SOURCES)[number];
 
 export interface Salary {
   min?: number | undefined;
   max?: number | undefined;
-  /** The source guessed the figure, the employer did not publish it. */
-  predicted: boolean;
 }
 
 export interface Job {
@@ -17,7 +15,7 @@ export interface Job {
   company: string;
   locations: string[];
   description: string;
-  /** Reed and Adzuna searches return only the start of the advert. */
+  /** A Reed search returns only the start of the advert. */
   descriptionComplete: boolean;
   url: string;
   postedAt?: string | undefined;

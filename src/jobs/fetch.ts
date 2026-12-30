@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeveloperRole, isUkLocation } from "./classify.ts";
 import type { Job, Source } from "./job.ts";
-import { adzunaRequest, boardRequest, parsers, type Request, reedRequest } from "./sources.ts";
+import { boardRequest, parsers, type Request, reedRequest } from "./sources.ts";
 
 export interface Task {
   source: Source;
@@ -37,15 +37,9 @@ export function planTasks(boards: Boards, env: Record<string, string | undefined
     [`${words} remote`, ""] as const,
   ]);
   const reedKey = env.REED_API_KEY?.trim();
-  const adzunaId = env.ADZUNA_APP_ID?.trim();
-  const adzunaKey = env.ADZUNA_APP_KEY?.trim();
-  for (const [words, place] of searches) {
-    if (reedKey) {
+  if (reedKey) {
+    for (const [words, place] of searches) {
       tasks.push({ source: "reed", board: "search", request: reedRequest(reedKey, words, place) });
-    }
-    if (adzunaId && adzunaKey) {
-      const request = adzunaRequest(adzunaId, adzunaKey, words, place);
-      tasks.push({ source: "adzuna", board: "search", request });
     }
   }
   return tasks;
@@ -59,7 +53,7 @@ async function getJson(request: Request, fetcher: typeof fetch, retryMs: number)
     });
     if (response.ok) return (await response.json()) as unknown;
     const temporary = response.status === 429 || response.status >= 500;
-    // Only the status: the URL of an Adzuna request contains the key.
+    // Only the status: nothing about the request, which can carry a key.
     if (!temporary || attempt === 2) throw new Error(`HTTP ${response.status}`);
     await sleep(retryMs);
   }
