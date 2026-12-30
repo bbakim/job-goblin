@@ -23,6 +23,9 @@ Working today:
   job can work with visa sponsorship now or only later with a partner's visa, and what salary to
   ask for. Missing salaries are estimated from the adverts that do name one. Nothing is hidden:
   jobs that ask for much more experience just rank low.
+- **Cover letters.** `npm run apply:prepare -- <id>` writes a tailored CV, a one-page letter and
+  a summary with the salary to ask for. The letter is a fixed frame filled with sentences from
+  your profile, so add something about the employer with `--note`. It sends nothing.
 - **Privacy check.** `npm run check:private` fails if a file that git would publish
   contains your personal data or a secret.
 
@@ -30,7 +33,7 @@ It does not scrape LinkedIn, Indeed or other sites whose terms forbid it.
 
 The visa rules in `src/visa.ts` are a reading aid, not legal advice. Check gov.uk.
 
-Planned: cover letters from templates, and form filling that stops before the submit button.
+Planned: form filling that stops before the submit button.
 
 ## Setup
 
@@ -55,6 +58,7 @@ npm run companies:list
 npm run jobs:list -- --sponsor            # only employers with a sponsor licence
 npm run jobs:rank                         # best matches first
 npm run jobs:show -- 42                   # print one advert
+npm run apply:prepare -- 42               # CV and cover letter for that advert
 npm run cv                                # general CV -> output/cv.pdf
 npm run cv -- --job jobs/advert.txt --out output/acme.pdf
 ```

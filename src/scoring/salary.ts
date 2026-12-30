@@ -1,7 +1,8 @@
 import type { Size } from "../companies/company.ts";
-import type { Level } from "../jobs/classify.ts";
-import type { Salary } from "../jobs/job.ts";
-import type { Region } from "./region.ts";
+import { isUkLocation, type Level, levelOf } from "../jobs/classify.ts";
+import type { Job, Salary } from "../jobs/job.ts";
+import { fingerprint } from "../jobs/store.ts";
+import { type Region, regionOf } from "./region.ts";
 
 export interface PaidJob {
   key: string;
@@ -73,3 +74,12 @@ export class SalaryModel {
     return undefined;
   }
 }
+
+export const salaryModelOf = (jobs: Job[]) =>
+  new SalaryModel(
+    jobs.flatMap((job) => {
+      if (!job.salary) return [];
+      const region = regionOf(job.locations.filter(isUkLocation));
+      return [{ key: fingerprint(job), region, level: levelOf(job.title), salary: job.salary }];
+    }),
+  );

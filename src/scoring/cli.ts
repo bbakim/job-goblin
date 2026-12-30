@@ -1,11 +1,11 @@
 import { parseArgs } from "node:util";
 import { companyKey } from "../companies/company.ts";
 import { CompanyStore } from "../companies/store.ts";
-import { isUkLocation, levelOf } from "../jobs/classify.ts";
-import { fingerprint, JobStore } from "../jobs/store.ts";
+import { isUkLocation } from "../jobs/classify.ts";
+import { JobStore } from "../jobs/store.ts";
 import { loadProfile } from "../profile.ts";
 import { regionOf } from "./region.ts";
-import { SalaryModel } from "./salary.ts";
+import { salaryModelOf } from "./salary.ts";
 import { scoreJob } from "./score.ts";
 
 const USAGE = `Usage: npm run jobs:rank -- [options]
@@ -43,20 +43,7 @@ function main() {
   companyStore.close();
 
   const places = (locations: string[]) => locations.filter(isUkLocation);
-  const model = new SalaryModel(
-    jobs.flatMap((j) =>
-      j.salary
-        ? [
-            {
-              key: fingerprint(j),
-              region: regionOf(places(j.locations)),
-              level: levelOf(j.title),
-              salary: j.salary,
-            },
-          ]
-        : [],
-    ),
-  );
+  const model = salaryModelOf(jobs);
   const has = (text: string, part: string) => text.toLowerCase().includes(part.toLowerCase());
   const ranked = jobs
     .filter((j) => has(`${j.title} ${j.company} ${j.description}`, values.search))

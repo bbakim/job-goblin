@@ -14,6 +14,7 @@
     "jobs:list": "node --disable-warning=ExperimentalWarning src/jobs/cli.ts list",
     "jobs:show": "node --disable-warning=ExperimentalWarning src/jobs/cli.ts show",
     "jobs:rank": "node --disable-warning=ExperimentalWarning src/scoring/cli.ts",
+    "apply:prepare": "node --disable-warning=ExperimentalWarning src/apply/cli.ts",
     "companies:update": "node --disable-warning=ExperimentalWarning src/companies/cli.ts update",
     "companies:list": "node --disable-warning=ExperimentalWarning src/companies/cli.ts list",
     "test": "vitest run",

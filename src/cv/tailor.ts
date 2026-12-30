@@ -19,23 +19,36 @@ export interface TailoredCv {
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Finds the profile's skills in a job advert. "Java" must not match "JavaScript". */
-export function matchSkills(profile: Profile, jobText: string): Set<string> {
-  const found = new Set<string>();
-  for (const [tag, skill] of Object.entries(profile.skills)) {
-    const terms = [skill.label, ...skill.aliases].map(escapeRegex).join("|");
-    // A trailing dot is allowed so that "We use Java." matches, but "Node.js" is not "Node".
-    // "Go to market" and "Go live" are not about the language.
-    const pattern = new RegExp(
-      `(?<![\\p{L}\\p{N}_])(?:${terms})(?![\\p{L}\\p{N}_+#]|\\.\\p{L}|(?<=\\bGo)[- ](?:to|live|beyond|above|further|ahead)\\b)`,
-      skill.exact ? "u" : "iu",
-    );
-    if (pattern.test(jobText)) found.add(tag);
-  }
-  return found;
+type Skill = Profile["skills"][string];
+
+function mentions(text: string, terms: string[], exact: boolean): boolean {
+  // A trailing dot is allowed so that "We use Java." matches, but "Node.js" is not "Node".
+  // "Go to market" and "Go live" are not about the language.
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}_])(?:${terms.map(escapeRegex).join("|")})(?![\\p{L}\\p{N}_+#]|\\.\\p{L}|(?<=\\bGo)[- ](?:to|live|beyond|above|further|ahead)\\b)`,
+    exact ? "u" : "iu",
+  );
+  return pattern.test(text);
 }
 
-function pick<T extends { tags: string[] }>(items: T[], matched: Set<string>, max: number): T[] {
+/** Finds the profile's skills in a job advert. "Java" must not match "JavaScript". */
+export function matchSkills(profile: Profile, jobText: string): Set<string> {
+  return new Set(
+    Object.entries(profile.skills)
+      .filter(([, s]) => mentions(jobText, [s.label, ...s.aliases], s.exact))
+      .map(([tag]) => tag),
+  );
+}
+
+/** The word the advert itself uses: "CI/CD", when the profile says "GitLab CI/CD". */
+export const termInAdvert = (skill: Skill, jobText: string) =>
+  [skill.label, ...skill.aliases].find((term) => mentions(jobText, [term], skill.exact));
+
+export function pick<T extends { tags: string[] }>(
+  items: T[],
+  matched: Set<string>,
+  max: number,
+): T[] {
   const score = (item: T) => item.tags.filter((t) => matched.has(t)).length;
   // toSorted is stable, so ties keep the order written in the profile.
   return items.toSorted((a, b) => score(b) - score(a)).slice(0, max);

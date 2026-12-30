@@ -12,6 +12,15 @@ preferences:
   regions: [London area, Manchester area, Birmingham area] # also: remote jobs anywhere in the UK
   salary: { min: 55000, max: 65000 }
 
+# The letter names the role, the employer, the matching skills and the three bullets that fit best.
+cover_letter:
+  introduction: >-
+    I am a backend engineer with three years of experience in web services.
+  visa: >- # optional
+    I hold a visa that allows me to work in the UK.
+  closing: >-
+    My notice period is four weeks. I would be glad to talk about the role. Thank you for your time.
+
 notice_weeks: 4
 
 # Bullets are reordered for each advert, so each one must make sense on its own.

@@ -19,6 +19,13 @@ const profileSchema = z
         .strictObject({ min: z.number().positive(), max: z.number().positive() })
         .refine((s) => s.min <= s.max, "min must not be above max"),
     }),
+    cover_letter: z.strictObject({
+      /** Follows "I am applying for the ... role at ...". */
+      introduction: z.string().min(1),
+      /** What to say about the right to work. */
+      visa: z.string().optional(),
+      closing: z.string().min(1),
+    }),
     notice_weeks: z.number().int().nonnegative().optional(),
     /** tag -> how to print it, and other spellings that job adverts use */
     skills: z.record(
