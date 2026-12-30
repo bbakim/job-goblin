@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { isDeveloperRole, isUkLocation } from "./classify.ts";
+import { isCourseAdvert, isDeveloperRole, isUkLocation } from "./classify.ts";
 import type { Job, Source } from "./job.ts";
 import { boardRequest, parsers, type Request, reedRequest } from "./sources.ts";
 
@@ -50,7 +50,12 @@ async function getJson(request: Request, fetcher: typeof fetch, retryMs: number)
     const response = await fetcher(request.url, {
       headers: { Accept: "application/json", ...request.headers },
       signal: AbortSignal.timeout(20_000),
+    }).catch((error: unknown) => {
+      if (attempt === 1 && error instanceof Error && error.name === "TimeoutError")
+        return undefined;
+      throw error;
     });
+    if (!response) continue;
     if (response.ok) return (await response.json()) as unknown;
     const temporary = response.status === 429 || response.status >= 500;
     // Only the status: nothing about the request, which can carry a key.
@@ -72,7 +77,10 @@ export async function runTasks(
         try {
           const body = await getJson(task.request, fetcher, retryMs);
           const jobs = parsers[task.source](body, task.board).filter(
-            (job) => isDeveloperRole(job.title) && job.locations.some(isUkLocation),
+            (job) =>
+              isDeveloperRole(job.title) &&
+              job.locations.some(isUkLocation) &&
+              !isCourseAdvert(job.description),
           );
           results[index] = { task, jobs };
         } catch (error) {

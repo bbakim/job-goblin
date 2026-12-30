@@ -116,7 +116,10 @@ const withCountry = (place = "", country = "") =>
 
 function salary(min?: number, max?: number, currency = "GBP") {
   if (currency !== "GBP" || (!min && !max)) return undefined;
-  return { min: min || undefined, max: max || undefined } satisfies Salary;
+  // Reed gives no period: £500 is a day rate and £65 an hourly one.
+  const top = max || min || 0;
+  const period = top < 200 ? "hour" : top < 3000 ? "day" : "year";
+  return { min: min || undefined, max: max || undefined, period } satisfies Salary;
 }
 
 /** Turns one API response into jobs. Throws when the response has an unexpected shape. */

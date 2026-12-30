@@ -3,6 +3,8 @@ import { loadEnvFile } from "node:process";
 import { parseArgs } from "node:util";
 import { parse } from "yaml";
 import { z } from "zod";
+import { companyKey } from "../companies/company.ts";
+import { CompanyStore } from "../companies/store.ts";
 import { isUkLocation, levelOf } from "./classify.ts";
 import { planTasks, runTasks } from "./fetch.ts";
 import type { Salary } from "./job.ts";
@@ -12,6 +14,7 @@ const USAGE = `Usage:
   npm run jobs:fetch             download open UK developer jobs
   npm run jobs:list              show mid-level jobs, newest first
       -- --level junior|mid|senior|all  --search <text>  --limit <n>
+         --sponsor (licensed employers only)  --contract (day and hour rates)
   npm run jobs:show -- <id>      print one advert, e.g. to save it for "npm run cv"`;
 
 const names = z.array(z.string()).default([]);
@@ -48,20 +51,40 @@ const pounds = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
 function formatSalary(salary: Salary | undefined) {
   if (!salary) return "salary not given";
   const range = [salary.min, salary.max].flatMap((n) => (n ? [pounds(n)] : []));
-  return [...new Set(range)].join(" - ");
+  const per = salary.period === "year" ? "" : ` per ${salary.period}`;
+  return [...new Set(range)].join(" - ") + per;
 }
 
-function listJobs(store: JobStore, options: { level: string; search?: string; limit: number }) {
+interface ListOptions {
+  level: string;
+  search?: string;
+  limit: number;
+  sponsor: boolean;
+  contract: boolean;
+  db: string;
+}
+
+function listJobs(store: JobStore, options: ListOptions) {
   const search = options.search?.toLowerCase();
+  const companyStore = new CompanyStore(options.db);
+  const companies = companyStore.companies();
+  companyStore.close();
   const jobs = store
     .open()
+    .filter((j) => ((j.salary?.period ?? "year") !== "year") === options.contract)
+    .filter((j) => !options.sponsor || companies.get(companyKey(j))?.sponsor === "yes")
     .filter((j) => options.level === "all" || levelOf(j.title) === options.level)
     .filter(
       (j) => !search || `${j.title} ${j.company} ${j.description}`.toLowerCase().includes(search),
     );
   for (const j of jobs.slice(0, options.limit)) {
     const places = j.locations.filter(isUkLocation).join(" / ");
-    console.log(`#${j.id} ${j.title} | ${j.company} | ${places} | ${formatSalary(j.salary)}`);
+    const company = companies.get(companyKey(j));
+    const note =
+      company?.match === "agency" ? " (agency)" : company?.sponsor === "yes" ? " (sponsor)" : "";
+    console.log(
+      `#${j.id} ${j.title} | ${j.company}${note} | ${places} | ${formatSalary(j.salary)}`,
+    );
     console.log(`    ${(j.postedAt ?? j.firstSeen).slice(0, 10)}  ${j.url}`);
   }
   console.log(`${Math.min(jobs.length, options.limit)} of ${jobs.length} jobs shown.`);
@@ -75,6 +98,8 @@ async function main() {
       level: { type: "string", default: "mid" },
       search: { type: "string" },
       limit: { type: "string", default: "30" },
+      sponsor: { type: "boolean", default: false },
+      contract: { type: "boolean", default: false },
     },
   });
   const [command, id] = positionals;
@@ -91,6 +116,9 @@ async function main() {
       listJobs(store, {
         level: values.level,
         limit,
+        sponsor: values.sponsor,
+        contract: values.contract,
+        db: values.db,
         ...(values.search && { search: values.search }),
       });
     } else {

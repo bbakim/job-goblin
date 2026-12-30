@@ -18,6 +18,10 @@ const OTHER_FIELD =
 
 export const isDeveloperRole = (title: string) => DEVELOPER.test(title) && !OTHER_FIELD.test(title);
 
+/** Courses sold as jobs: "self-funded", "no prior experience required". */
+export const isCourseAdvert = (description: string) =>
+  /\bself[- ]funded\b|\btrain online at your own pace\b/i.test(description);
+
 export type Level = "junior" | "mid" | "senior";
 
 /** Titles without a level count as mid, the usual meaning of a plain "Software Engineer". */

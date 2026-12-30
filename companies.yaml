@@ -1,0 +1,77 @@
+# Facts about employers that names alone cannot tell. The key is the job board's name, or for
+# Reed the company name in lower case without "Ltd". After a change run:
+#   npm run companies:update -- --refresh
+
+# Registered name behind a job board or trading name. Without a line here an employer is only
+# matched when the UK register of licensed sponsors has the same name; otherwise it stays
+# "unclear" and "npm run companies:list" shows what it could be.
+legal_names:
+  airwallex: Airwallex (UK) Limited
+  anthropic: Anthropic Limited
+  atkins realis: AtkinsRealis UK Limited
+  autotrader: Autotrader Limited
+  cohere: Cohere UK Ltd
+  datadog: Datadog Ireland Limited
+  deliveroo: Roofoods Ltd
+  duffel: Duffel Technology Ltd
+  ebury: Ebury Partners UK Ltd
+  elastic: Elasticsearch Limited
+  elevenlabs: Eleven Labs Ltd
+  encord: Cord Technologies Limited
+  faculty: Faculty Science Limited
+  fdm group: FDM Group Limited
+  figma: Figma UK Limited
+  form3: Form3 Technology Limited
+  gitlab: GitLab UK Limited
+  graphcore: Graphcore Limited
+  griffin: Griffin Bank Ltd
+  hyperexponential: Hyperexponential Ltd
+  improbable: Improbable Worlds Ltd
+  incident: Pineapple Technology Ltd
+  intercom: Intercom Software UK Limited
+  isomorphiclabs: Isomorphic Labs Limited
+  janestreet: Jane Street Europe Limited
+  kpler: Kpler Limited
+  krakentech: Kraken Technologies Limited
+  lemfi: Rightcard Payment Services Limited
+  leonardo spa: Leonardo UK Ltd
+  monzo: Monzo Bank Ltd
+  moonpig: Moonpig.com Limited
+  nearform: NearForm UK Limited
+  octoenergy: Octopus Energy Limited
+  openai: OpenAI UK Ltd
+  paddle: Paddle.com Market Limited
+  palantir: Palantir Technologies UK Limited
+  quantcast: Quantcast Limited
+  quantexa: Quantexa Ltd
+  snyk: Snyk Limited
+  stripe: Stripe Payments UK Ltd
+  sumup: SumUp Payments Limited
+  tide: Tide Platform Ltd
+  trainline: Trainline.com Ltd
+  wayve: Wayve Technologies Ltd
+  wissen technology: Wissen Technology Limited
+  zopa: Zopa Bank Limited
+
+# Recruitment agencies that are not recognised by their name or adverts.
+agencies:
+  - adlib
+  - adria solutions
+  - atrium workforce solutions
+  - avanti
+  - certain advantage
+  - f5
+  - harmonic group
+  - intec select
+  - kennedy pearce consulting
+  - mcgregor boyall
+  - ncounter
+  - noir
+  - oliver james
+  - oscar technology
+  - portfolio group
+  - reed
+  - sanderson
+  - sf partners
+  - sr2
+  - txp technology x people

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isDeveloperRole, isUkLocation, levelOf } from "../src/jobs/classify.ts";
+import { isCourseAdvert, isDeveloperRole, isUkLocation, levelOf } from "../src/jobs/classify.ts";
 import { planTasks, runTasks } from "../src/jobs/fetch.ts";
 import type { Job } from "../src/jobs/job.ts";
 import { parsers } from "../src/jobs/sources.ts";
@@ -53,6 +53,10 @@ describe("classify", () => {
     "Product Manager",
     "QA Software Engineer",
   ])("not a target role: %s", (t) => expect(isDeveloperRole(t)).toBe(false));
+  it("spots courses that are sold as jobs", () => {
+    expect(isCourseAdvert("This is a self-funded program")).toBe(true);
+    expect(isCourseAdvert("We offer training and support")).toBe(false);
+  });
   it("reads the level", () => {
     expect(
       ["Senior Java Developer", "Graduate Software Engineer", "Software Engineer II"].map(levelOf),
@@ -132,7 +136,7 @@ describe("parsers", () => {
     };
     expect(parsers.ashby(body, "acme")[0]).toMatchObject({
       locations: ["Berlin", "London"],
-      salary: { min: 55000, max: 70000 },
+      salary: { min: 55000, max: 70000, period: "year" },
     });
   });
   it("reed: reads British dates", () => {
@@ -159,6 +163,22 @@ describe("parsers", () => {
       descriptionComplete: false,
     });
   });
+  it("reed: tells day and hour rates from salaries", () => {
+    const pay = (minimumSalary: number, maximumSalary: number) => ({
+      jobId: 1,
+      jobTitle: "Dev",
+      minimumSalary,
+      maximumSalary,
+      currency: "GBP",
+      jobUrl: "https://example.com/1",
+    });
+    const body = { totalResults: 3, results: [pay(350, 500), pay(60, 65), pay(20000, 55000)] };
+    expect(parsers.reed(body, "search").map((j) => j.salary?.period)).toEqual([
+      "day",
+      "hour",
+      "year",
+    ]);
+  });
   it("refuses an unexpected response instead of reporting no jobs", () => {
     expect(() => parsers.greenhouse({ error: "x" }, "acme")).toThrow();
   });
@@ -172,6 +192,16 @@ describe("runTasks", () => {
   it("only searches the sites that have a key", () => {
     expect(planTasks({ lever: ["a"] }, {}).map((t) => t.source)).toEqual(["lever"]);
     expect(new Set(planTasks({}, env).map((t) => t.source))).toEqual(new Set(["reed"]));
+  });
+  it("tries once more after a timeout", async () => {
+    const timeout = new DOMException("slow", "TimeoutError");
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(timeout)
+      .mockResolvedValue(Response.json([]));
+    const results = await runTasks(planTasks({ lever: ["slow"] }, {}), { fetcher, retryMs: 0 });
+    expect(results[0]?.jobs).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
   it("retries a busy server, survives a broken source and never reports a key", async () => {
     const calls = new Map<string, number>();

@@ -4,6 +4,8 @@ export type Source = (typeof SOURCES)[number];
 export interface Salary {
   min?: number | undefined;
   max?: number | undefined;
+  /** Day and hour rates belong to contract work. */
+  period: "year" | "day" | "hour";
 }
 
 export interface Job {
