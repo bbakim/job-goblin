@@ -1,0 +1,45 @@
+# Copy to profile.yaml and fill in. profile.yaml is ignored by git.
+# The CV only ever contains sentences from this file.
+headline: Software Engineer | Backend
+summary: >-
+  Backend engineer with three years of experience in web services.
+
+notice_weeks: 4
+
+# Bullets are reordered for each advert, so each one must make sense on its own.
+# Each key is a tag for the bullets below. Aliases are other spellings in adverts.
+skills:
+  java: { label: Java, group: Languages }
+  typescript: { label: TypeScript, group: Languages, aliases: [TS] }
+  spring: { label: Spring Boot, group: Backend, aliases: [Spring] }
+  postgresql: { label: PostgreSQL, group: Data, aliases: [Postgres] }
+  react: { label: React, group: Frontend, aliases: [React.js, ReactJS] }
+
+experience:
+  - company: Example Ltd
+    location: Leeds
+    max_bullets: 2
+    titles: # newest first
+      - { title: Software Engineer, start: 2024-03 }
+      - { title: Junior Software Engineer, start: 2022-09 }
+    bullets:
+      - text: Built booking APIs with Spring Boot and PostgreSQL.
+        tags: [java, spring, postgresql]
+      - text: Added a React dashboard for the support team.
+        tags: [react, typescript]
+      - text: Wrote runbooks for the on-call rota.
+
+projects:
+  - name: Tide Times
+    url: https://example.com/tide-times
+    text: Tide tables as a small React app.
+    tags: [react]
+
+education:
+  - school: Example University
+    degree: BSc Computer Science
+    start: 2019-09
+    end: 2022-06
+
+languages:
+  - English (native)

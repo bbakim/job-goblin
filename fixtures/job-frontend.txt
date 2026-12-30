@@ -1,0 +1,2 @@
+Frontend Engineer
+We build our product with React and TypeScript. Experience with JavaScript testing is a plus.
