@@ -26,6 +26,18 @@ const profileSchema = z
       visa: z.string().optional(),
       closing: z.string().min(1),
     }),
+    /** Facts for application forms. A question about a missing one is left to the user. */
+    application: z
+      .strictObject({
+        needs_sponsorship: z.boolean(),
+        /** Other names of the home country that forms may list, such as Turkey and Türkiye. */
+        country_names: z.array(z.string()).default([]),
+        start: z.string().optional(),
+        heard_about: z.string().optional(),
+        gender: z.string().optional(),
+        ethnicity: z.string().optional(),
+      })
+      .optional(),
     notice_weeks: z.number().int().nonnegative().optional(),
     /** tag -> how to print it, and other spellings that job adverts use */
     skills: z.record(

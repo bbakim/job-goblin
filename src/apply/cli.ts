@@ -1,29 +1,45 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { companyKey } from "../companies/company.ts";
-import { CompanyStore } from "../companies/store.ts";
-import { renderCv } from "../cv/html.ts";
-import { htmlToPdf } from "../cv/pdf.ts";
-import { tailor } from "../cv/tailor.ts";
-import { loadContact } from "../env.ts";
-import { JobStore } from "../jobs/store.ts";
-import { loadProfile } from "../profile.ts";
-import { salaryModelOf } from "../scoring/salary.ts";
-import { scoreJob } from "../scoring/score.ts";
-import { displayName, letterHtml, letterText, writeLetter } from "./letter.ts";
+import { type Browser, chromium } from "playwright";
+import { fillForm, formUrl, guardSubmit, type Result } from "./form.ts";
+import { isPrepared, loadApplication, readLetter, writeApplication } from "./prepare.ts";
 
 const USAGE = `Usage: npm run apply:prepare -- <job id> [options]
+       npm run apply:open -- <job id> [options]
   --note <text>       own sentences about this employer, added to the letter
   --as-of <YYYY-MM>   show titles held in this month (default: now)
-Writes the CV, the cover letter and a summary to output/<id>-<company>/. Sends nothing.`;
+  --check             apply:open only: fill the form without a window, attach no files and
+                      send nothing, to see which questions are left
+apply:prepare writes the CV, the cover letter and a summary to output/<id>-<company>/.
+apply:open fills in the form in a browser window. You check it and press submit yourself.`;
 
-const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 40);
+function report({ filled, open }: Result) {
+  console.log(`\nFilled in (${filled.length}):`);
+  for (const f of filled) console.log(`  ${f.label.slice(0, 80)}: ${f.value.slice(0, 80)}`);
+  const print = (title: string, items: Result["open"]) => {
+    if (items.length > 0) console.log(`\n${title} (${items.length}):`);
+    for (const f of items) console.log(`  ${f.label.slice(0, 150)}`);
+  };
+  print(
+    "Required, yours to answer",
+    open.filter((f) => f.required),
+  );
+  print(
+    "Optional, left empty",
+    open.filter((f) => !f.required),
+  );
+}
+
+/** Ashby loads its form and its list of places with POST requests, so allow only those. */
+const isRead = (method: string, url: string) =>
+  method === "GET" ||
+  method === "HEAD" ||
+  method === "OPTIONS" ||
+  /[?&]op=Api(JobPosting|Organization|AutocompleteGeoLocation)/.test(url);
+
+const launchWindow = (): Promise<Browser> => {
+  const options = { headless: false, args: ["--start-maximized"] };
+  return chromium.launch({ ...options, channel: "chrome" }).catch(() => chromium.launch(options));
+};
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -35,71 +51,59 @@ async function main() {
       out: { type: "string", default: "output" },
       note: { type: "string" },
       "as-of": { type: "string", default: new Date().toISOString().slice(0, 7) },
+      check: { type: "boolean", default: false },
     },
   });
-  const id = Number(positionals[0]);
+  const [command, idText] = positionals;
+  const id = Number(idText);
   const asOf = values["as-of"];
-  if (!Number.isInteger(id) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(asOf)) throw new Error(USAGE);
+  const known = command === "prepare" || command === "open";
+  if (!known || !Number.isInteger(id) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(asOf))
+    throw new Error(USAGE);
 
-  const jobStore = new JobStore(values.db);
-  const job = jobStore.get(id);
-  const openJobs = jobStore.open();
-  jobStore.close();
-  if (!job) throw new Error(`No job #${id}`);
-  const companyStore = new CompanyStore(values.db);
-  const company = companyStore.companies().get(companyKey(job));
-  companyStore.close();
+  const app = loadApplication(id, values);
+  if (command === "prepare") {
+    console.log(`${await writeApplication(app, asOf, values.note)}\n\nWrote ${app.folder}`);
+    return;
+  }
 
-  const profile = loadProfile(values.profile);
-  const contact = loadContact(values.env);
-  const score = scoreJob(job, company, profile, salaryModelOf(openJobs));
-  const legalName = company?.match === "confirmed" ? company.sponsorName : undefined;
-  const companyName = displayName(job.company, job.description, legalName);
-  const letter = writeLetter(profile, {
-    job,
-    companyName,
-    agency: company?.match === "agency",
-    asOf,
-    note: values.note,
-  });
-  const cv = tailor(profile, `${job.title}\n${job.description}`, asOf);
-  const [cvPdf, letterPdf] = await Promise.all([
-    htmlToPdf(renderCv(contact, cv)),
-    htmlToPdf(letterHtml(letter, contact)),
-  ]);
-  if (cvPdf.pages > 2) throw new Error(`The CV has ${cvPdf.pages} pages, the limit is 2.`);
-  if (letterPdf.pages > 1) throw new Error("The cover letter is longer than one page.");
+  const url = formUrl(app.job);
+  if (!url) {
+    throw new Error(`Apply for this one by hand, the site needs an account: ${app.job.url}
+The files come from: npm run apply:prepare -- ${id}`);
+  }
+  const facts = { contact: app.contact, profile: app.profile, asOf, ask: app.score.ask };
+  if (values.check) {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.route("**/*", (route) =>
+        isRead(route.request().method(), route.request().url()) ? route.continue() : route.abort(),
+      );
+      await guardSubmit(page);
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      report(await fillForm(page, facts));
+      console.log("\nThis was a check: no files attached, nothing sent.");
+    } finally {
+      await browser.close();
+    }
+    return;
+  }
 
-  const warnings = [
-    ...(openJobs.some((j) => j.id === id)
-      ? []
-      : ["The advert is closed, or a copy of another one."]),
-    ...(job.descriptionComplete
-      ? []
-      : ["Only the start of the advert was available. Read it in full first."]),
-    ...(score.route === "now" ? [] : [`Visa: ${score.reasons.at(-1)?.replace("visa: ", "")}.`]),
-    ...(values.note
-      ? []
-      : ["The letter says nothing specific about the employer. Add it with --note."]),
-  ];
-  const summary = [
-    `${job.title} | ${companyName}`,
-    job.url,
-    `Score: ${score.total}`,
-    ...score.reasons,
-    ...(score.ask ? [`Salary to ask for: £${score.ask.toLocaleString("en-GB")}`] : []),
-    ...(profile.notice_weeks ? [`Notice period: ${profile.notice_weeks} weeks`] : []),
-    ...warnings.map((w) => `CHECK: ${w}`),
-  ].join("\n");
-
-  const folder = join(values.out, `${id}-${slug(companyName)}`);
-  mkdirSync(folder, { recursive: true });
-  const file = slug(contact.name.normalize("NFD").replace(/ı/g, "i"));
-  writeFileSync(join(folder, `${file}-cv.pdf`), cvPdf.pdf);
-  writeFileSync(join(folder, `${file}-cover-letter.pdf`), letterPdf.pdf);
-  writeFileSync(join(folder, "cover-letter.txt"), `${letterText(letter, contact)}\n`);
-  writeFileSync(join(folder, "summary.txt"), `${summary}\n`);
-  console.log(`${summary}\n\nWrote ${folder}`);
+  // Files that already exist may hold a note or own changes, so keep them.
+  if (values.note || !isPrepared(app)) await writeApplication(app, asOf, values.note);
+  console.log(`Using the files in ${app.folder}`);
+  const browser = await launchWindow();
+  const page = await browser.newPage({ viewport: null });
+  await guardSubmit(page);
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  const { cv, letter } = app.files;
+  report(await fillForm(page, facts, { cv, letter, letterText: readLetter(app) }));
+  console.log(`
+Nothing has been submitted. Check every field, answer the marked ones and press submit yourself.
+Close the browser window when you are done.`);
+  await page.waitForEvent("close", { timeout: 0 });
+  await browser.close();
 }
 
 main().catch((error: unknown) => {

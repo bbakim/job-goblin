@@ -166,10 +166,14 @@ export function scoreJob(
     if (high < minimum) payReason += `, below your ${pounds(minimum)}`;
   } else if (estimate) {
     pay = estimate.likely >= minimum ? 8 : estimate.high >= minimum ? 5 : 2;
+    // A senior advert pays more, but the applicant asks for what mid level work pays.
+    const senior = levelOf(job.title) === "senior";
+    const own =
+      (senior && model.estimate(place.region, "mid", sizeOf(company?.record))) || estimate;
     // London is expensive: ask for the upper end, or more where even the cheaper quarter
     // of the adverts pays more than that.
-    const top = Math.max(minimum, wish.max, place.region === "London area" ? estimate.low : 0);
-    ask = place.region === "London area" ? top : clamp(estimate.likely, minimum, top);
+    const top = Math.max(minimum, wish.max, place.region === "London area" ? own.low : 0);
+    ask = place.region === "London area" ? top : clamp(own.likely, minimum, top);
     payReason = `salary: not stated, estimate ${pounds(estimate.low)}-${pounds(estimate.high)} (${estimate.adverts} adverts, ${estimate.basis})`;
   }
   if (hours && hours !== 37.5) payReason += `; ${hours} hours a week`;

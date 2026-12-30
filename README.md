@@ -26,6 +26,12 @@ Working today:
 - **Cover letters.** `npm run apply:prepare -- <id>` writes a tailored CV, a one-page letter and
   a summary with the salary to ask for. The letter is a fixed frame filled with sentences from
   your profile, so add something about the employer with `--note`. It sends nothing.
+- **Application forms.** `npm run apply:open -- <id>` opens the form of a Greenhouse, Lever or
+  Ashby advert in a browser window, attaches the CV and the letter and fills in the facts from
+  your profile. It fills in only what it is sure of, lists the questions that are left, and
+  **never presses submit**: you check the form and send it. Consent boxes, statements and
+  questions such as "why us?" are always yours. The site may upload the attached files at once,
+  before you submit. Reed and Adzuna adverts need an account there, so apply to those by hand.
 - **Privacy check.** `npm run check:private` fails if a file that git would publish
   contains your personal data or a secret.
 
@@ -33,7 +39,7 @@ It does not scrape LinkedIn, Indeed or other sites whose terms forbid it.
 
 The visa rules in `src/visa.ts` are a reading aid, not legal advice. Check gov.uk.
 
-Planned: form filling that stops before the submit button.
+Planned: a list of the applications you sent and their status.
 
 ## Setup
 
@@ -59,6 +65,8 @@ npm run jobs:list -- --sponsor            # only employers with a sponsor licenc
 npm run jobs:rank                         # best matches first
 npm run jobs:show -- 42                   # print one advert
 npm run apply:prepare -- 42               # CV and cover letter for that advert
+npm run apply:open -- 42 --check          # which questions would be left? Sends nothing
+npm run apply:open -- 42                  # fill in the form, then you submit
 npm run cv                                # general CV -> output/cv.pdf
 npm run cv -- --job jobs/advert.txt --out output/acme.pdf
 ```

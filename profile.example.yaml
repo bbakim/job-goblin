@@ -21,6 +21,16 @@ cover_letter:
   closing: >-
     My notice period is four weeks. I would be glad to talk about the role. Thank you for your time.
 
+# Facts for application forms (npm run apply:open). Everything except needs_sponsorship is
+# optional: a question about something missing here is left to you.
+application:
+  needs_sponsorship: false
+  country_names: [GBR, United Kingdom] # as forms may spell it
+  start: About one month after an offer
+  heard_about: Company careers page
+  # gender: Female
+  # ethnicity: Welsh
+
 notice_weeks: 4
 
 # Bullets are reordered for each advert, so each one must make sense on its own.
