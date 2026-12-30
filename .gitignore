@@ -11,9 +11,9 @@ profile.*.yaml
 *.jpeg
 *.png
 *.heic
-output/
-data/
-jobs/
+/output/
+/data/
+/jobs/
 *.sqlite
 *.sqlite-*
 *.db

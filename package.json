@@ -10,6 +10,9 @@
   },
   "scripts": {
     "cv": "node src/cli.ts cv",
+    "jobs:fetch": "node --disable-warning=ExperimentalWarning src/jobs/cli.ts fetch",
+    "jobs:list": "node --disable-warning=ExperimentalWarning src/jobs/cli.ts list",
+    "jobs:show": "node --disable-warning=ExperimentalWarning src/jobs/cli.ts show",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
