@@ -10,7 +10,7 @@ Working today:
 - **Tailored CVs.** Give it a job advert and it picks and orders the matching bullets from
   your profile, then writes a PDF of at most two pages. It never writes new claims.
 - **Job collection.** `npm run jobs:fetch` reads the public Greenhouse, Lever and Ashby boards
-  listed in `boards.yaml`, plus Reed if you add its free API key to `.env`. It
+  listed in `boards.yaml`, plus Reed and Adzuna if you add their free API keys to `.env`. It
   keeps UK developer jobs in a local SQLite file, hides copies and notices closed adverts.
   Courses sold as jobs are left out.
 - **Company table.** `npm run companies:update` looks up each employer: UK visa sponsor licence
@@ -18,13 +18,19 @@ Working today:
   of employees (Companies House, free API key). Names are ambiguous, so every row says how
   sure the match is, and a namesake is never presented as the employer. Confirmed names live in `companies.yaml`. Recruitment agencies are marked,
   because their adverts hide the real employer.
+- **Ranking.** `npm run jobs:rank` scores each job from 0 to 100 and prints the reasons: skills
+  (40), years of experience (25), place (15), salary (10) and visa (10). It also says whether the
+  job can work with visa sponsorship now or only later with a partner's visa, and what salary to
+  ask for. Missing salaries are estimated from the adverts that do name one. Nothing is hidden:
+  jobs that ask for much more experience just rank low.
 - **Privacy check.** `npm run check:private` fails if a file that git would publish
   contains your personal data or a secret.
 
 It does not scrape LinkedIn, Indeed or other sites whose terms forbid it.
 
-Planned: salary estimates, scoring with visible reasons, cover letters from templates, and form
-filling that stops before the submit button.
+The visa rules in `src/visa.ts` are a reading aid, not legal advice. Check gov.uk.
+
+Planned: cover letters from templates, and form filling that stops before the submit button.
 
 ## Setup
 
@@ -47,6 +53,7 @@ npm run jobs:list -- --search java        # mid-level jobs that mention Java
 npm run companies:update                  # look up their employers
 npm run companies:list
 npm run jobs:list -- --sponsor            # only employers with a sponsor licence
+npm run jobs:rank                         # best matches first
 npm run jobs:show -- 42                   # print one advert
 npm run cv                                # general CV -> output/cv.pdf
 npm run cv -- --job jobs/advert.txt --out output/acme.pdf

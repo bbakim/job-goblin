@@ -1,19 +1,31 @@
 # Facts about employers that names alone cannot tell. The key is the job board's name, or for
 # Reed the company name in lower case without "Ltd". After a change run:
-#   npm run companies:update -- --refresh
+#   npm run companies:update
 
 # Registered name behind a job board or trading name. Without a line here an employer is only
 # matched when the UK register of licensed sponsors has the same name; otherwise it stays
 # "unclear" and "npm run companies:list" shows what it could be.
 legal_names:
   airwallex: Airwallex (UK) Limited
+  amex: American Express Services Europe Limited
   anthropic: Anthropic Limited
   atkins realis: AtkinsRealis UK Limited
   autotrader: Autotrader Limited
+  bet365: Hillside (Technology) Limited
+  blackrock: BlackRock Investment Management (UK) Limited
+  bny mellon: Bank of New York Mellon
+  bny: Bank of New York Mellon
+  citi: Citigroup Global Markets Limited
+  citigroup: Citigroup Global Markets Limited
+  clearscore: Clear Score Technology Limited
+  cognizant: Cognizant Worldwide Limited
   cohere: Cohere UK Ltd
   datadog: Datadog Ireland Limited
+  debenhams group: boohoo.com UK Limited
   deliveroo: Roofoods Ltd
+  digital science: Digital Science & Research Solutions Limited
   duffel: Duffel Technology Ltd
+  dwp digital: Department for Work and Pensions
   ebury: Ebury Partners UK Ltd
   elastic: Elasticsearch Limited
   elevenlabs: Eleven Labs Ltd
@@ -31,10 +43,13 @@ legal_names:
   intercom: Intercom Software UK Limited
   isomorphiclabs: Isomorphic Labs Limited
   janestreet: Jane Street Europe Limited
+  jpmorganchase: JPMorgan Chase Bank, National Association
   kpler: Kpler Limited
   krakentech: Kraken Technologies Limited
   lemfi: Rightcard Payment Services Limited
   leonardo spa: Leonardo UK Ltd
+  manchester city fc: Manchester City Football Club Limited
+  meta: Facebook UK
   monzo: Monzo Bank Ltd
   moonpig: Moonpig.com Limited
   nearform: NearForm UK Limited
@@ -44,34 +59,48 @@ legal_names:
   palantir: Palantir Technologies UK Limited
   quantcast: Quantcast Limited
   quantexa: Quantexa Ltd
+  rssb: Rail Safety & Standards Board Ltd (RSSB)
   snyk: Snyk Limited
+  state street: State Street Bank and Trust Company
   stripe: Stripe Payments UK Ltd
   sumup: SumUp Payments Limited
   tide: Tide Platform Ltd
   trainline: Trainline.com Ltd
   wayve: Wayve Technologies Ltd
+  wells fargo bank: Wells Fargo Bank N.A.
+  wells fargo: Wells Fargo Bank N.A.
   wissen technology: Wissen Technology Limited
+  wolt: Wolt Development UK Ltd
   zopa: Zopa Bank Limited
 
 # Recruitment agencies that are not recognised by their name or adverts.
 agencies:
-  - adlib
   - adria solutions
   - atrium workforce solutions
   - avanti
+  - cbsbutler holdings trading as cbsbutler
   - certain advantage
   - f5
   - harmonic group
+  - huxley associates
   - intec select
   - kennedy pearce consulting
   - mcgregor boyall
+  - mcs group
+  - morson edge
+  - morson edge professional services
   - ncounter
   - noir
   - oliver james
   - oscar technology
+  - oxford knight
   - portfolio group
   - reed
   - sanderson
   - sf partners
   - sr2
+  - sthree
+  - txp
   - txp technology x people
+  - viqu it
+  - adlib

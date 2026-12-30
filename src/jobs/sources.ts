@@ -114,12 +114,81 @@ const reed = z.object({
 const withCountry = (place = "", country = "") =>
   /\b(united kingdom|uk|gb)\b/i.test(place) ? place : [place, country].filter(Boolean).join(", ");
 
-function salary(min?: number, max?: number, currency = "GBP") {
+function salary(min?: number, max?: number, currency = "GBP", predicted = false) {
   if (currency !== "GBP" || (!min && !max)) return undefined;
   // Reed gives no period: £500 is a day rate and £65 an hourly one.
   const top = max || min || 0;
   const period = top < 200 ? "hour" : top < 3000 ? "day" : "year";
-  return { min: min || undefined, max: max || undefined, period } satisfies Salary;
+  return {
+    min: min || undefined,
+    max: max || undefined,
+    period,
+    ...(predicted && { predicted }),
+  } satisfies Salary;
+}
+
+const adzuna = z.object({
+  count: z.number(),
+  results: z.array(
+    z.object({
+      id: z.coerce.string(),
+      title: z.string(),
+      company: nullish(z.object({ display_name: nullish(z.string()) })),
+      location: nullish(z.object({ display_name: nullish(z.string()) })),
+      description: nullish(z.string()),
+      redirect_url: z.url(),
+      created: nullish(z.string()),
+      contract_type: nullish(z.string()),
+      salary_min: nullish(z.number()),
+      salary_max: nullish(z.number()),
+      salary_is_predicted: nullish(z.coerce.string()),
+    }),
+  ),
+});
+
+const reedDetail = z.object({
+  jobDescription: z.string(),
+  yearlyMinimumSalary: nullish(z.number()),
+  yearlyMaximumSalary: nullish(z.number()),
+  currency: nullish(z.string()),
+  salaryType: nullish(z.string()),
+  contractType: nullish(z.string()),
+});
+
+export const reedDetailRequest = (key: string, id: string): Request => ({
+  url: `https://www.reed.co.uk/api/1.0/jobs/${encodeURIComponent(id)}`,
+  headers: reedHeaders(key),
+});
+
+const reedHeaders = (key: string) => ({
+  Authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}`,
+});
+
+/** Adds the full advert, which the search leaves out. */
+export function withReedDetail(job: Job, body: unknown): Job {
+  const detail = reedDetail.parse(body);
+  const yearly = detail.salaryType === "per annum";
+  return {
+    ...job,
+    description: htmlToText(detail.jobDescription),
+    descriptionComplete: true,
+    contract: detail.contractType ? detail.contractType !== "Permanent" : undefined,
+    salary: yearly
+      ? salary(detail.yearlyMinimumSalary, detail.yearlyMaximumSalary, detail.currency)
+      : job.salary,
+  };
+}
+
+/**
+ * Adzuna turns day rates into yearly pay by multiplying by 260 working days, so £400-£450 a
+ * day shows as £104,000-£117,000. Real salaries are round thousands that do not fit this.
+ */
+export function dayRateBehind(min?: number, max?: number) {
+  if (!min || !max || min === max) return undefined;
+  const rates = [min / 260, max / 260];
+  const isRate = rates.every((r) => r >= 150 && r % 25 === 0);
+  const isRoundSalary = min % 5000 === 0 && max % 5000 === 0;
+  return isRate && !isRoundSalary ? { min: min / 260, max: max / 260 } : undefined;
 }
 
 /** Turns one API response into jobs. Throws when the response has an unexpected shape. */
@@ -202,12 +271,33 @@ export const parsers: Record<Source, (body: unknown, board: string) => Job[]> = 
         externalId: String(j.jobId),
         title: j.jobTitle.trim(),
         company: j.employerName ?? "Unknown",
-        locations: unique([`${j.locationName ?? ""}, UK`]),
+        locations: unique([withCountry(j.locationName, "UK")]),
         description: htmlToText(j.jobDescription ?? ""),
         descriptionComplete: false,
         url: j.jobUrl,
         postedAt: isoDate(`${year}-${month}-${day}`),
         salary: salary(j.minimumSalary, j.maximumSalary, j.currency),
+      };
+    }),
+
+  adzuna: (body, board) =>
+    adzuna.parse(body).results.map((j) => {
+      const rate = dayRateBehind(j.salary_min, j.salary_max);
+      return {
+        source: "adzuna",
+        board,
+        externalId: j.id,
+        title: htmlToText(j.title),
+        company: j.company?.display_name ?? "Unknown",
+        locations: unique([withCountry(j.location?.display_name, "UK")]),
+        description: htmlToText(j.description ?? ""),
+        descriptionComplete: false,
+        url: j.redirect_url,
+        postedAt: isoDate(j.created),
+        contract: rate ? true : j.contract_type ? j.contract_type === "contract" : undefined,
+        salary: rate
+          ? { ...rate, period: "day" }
+          : salary(j.salary_min, j.salary_max, "GBP", j.salary_is_predicted === "1"),
       };
     }),
 };
@@ -232,6 +322,18 @@ export function reedRequest(key: string, keywords: string, location: string, ski
   });
   return {
     url: `https://www.reed.co.uk/api/1.0/search?${query}`,
-    headers: { Authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}` },
+    headers: reedHeaders(key),
   };
+}
+
+export function adzunaRequest(id: string, key: string, what: string, where: string): Request {
+  const query = new URLSearchParams({
+    app_id: id,
+    app_key: key,
+    what,
+    ...(where && { where, distance: "30" }),
+    results_per_page: "50",
+    max_days_old: "30",
+  });
+  return { url: `https://api.adzuna.com/v1/api/jobs/gb/search/1?${query}` };
 }

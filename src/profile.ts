@@ -9,6 +9,16 @@ const profileSchema = z
   .strictObject({
     headline: z.string().min(1),
     summary: z.string().min(1),
+    preferences: z.strictObject({
+      years_of_experience: z.number().nonnegative(),
+      /** Skill tags that matter most. */
+      core_skills: z.array(z.string()).min(1),
+      regions: z.array(z.enum(["London area", "Manchester area", "Birmingham area"])),
+      /** Yearly salary in pounds. The visa minimum applies on top of this. */
+      salary: z
+        .strictObject({ min: z.number().positive(), max: z.number().positive() })
+        .refine((s) => s.min <= s.max, "min must not be above max"),
+    }),
     notice_weeks: z.number().int().nonnegative().optional(),
     /** tag -> how to print it, and other spellings that job adverts use */
     skills: z.record(
@@ -17,6 +27,8 @@ const profileSchema = z
         label: z.string(),
         group: z.string(),
         aliases: z.array(z.string()).default([]),
+        /** Match upper and lower case exactly: Go is a language, "go" is a verb. */
+        exact: z.boolean().default(false),
       }),
     ),
     experience: z.array(
@@ -48,7 +60,8 @@ const profileSchema = z
   })
   .superRefine((profile, ctx) => {
     const tagged = [...profile.experience.flatMap((e) => e.bullets), ...profile.projects];
-    for (const tag of new Set(tagged.flatMap((b) => b.tags))) {
+    const used = [...tagged.flatMap((b) => b.tags), ...profile.preferences.core_skills];
+    for (const tag of new Set(used)) {
       if (!Object.hasOwn(profile.skills, tag)) {
         ctx.addIssue({ code: "custom", message: `tag "${tag}" is not defined under skills` });
       }

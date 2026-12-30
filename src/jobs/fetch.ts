@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { isCourseAdvert, isDeveloperRole, isUkLocation } from "./classify.ts";
 import type { Job, Source } from "./job.ts";
-import { boardRequest, parsers, type Request, reedRequest } from "./sources.ts";
+import { adzunaRequest, boardRequest, parsers, type Request, reedRequest } from "./sources.ts";
 
 export interface Task {
   source: Source;
@@ -42,10 +42,18 @@ export function planTasks(boards: Boards, env: Record<string, string | undefined
       tasks.push({ source: "reed", board: "search", request: reedRequest(reedKey, words, place) });
     }
   }
+  const adzunaId = env.ADZUNA_APP_ID?.trim();
+  const adzunaKey = env.ADZUNA_APP_KEY?.trim();
+  if (adzunaId && adzunaKey) {
+    for (const [words, place] of searches) {
+      const request = adzunaRequest(adzunaId, adzunaKey, words, place);
+      tasks.push({ source: "adzuna", board: "search", request });
+    }
+  }
   return tasks;
 }
 
-async function getJson(request: Request, fetcher: typeof fetch, retryMs: number) {
+export async function getJson(request: Request, fetcher: typeof fetch = fetch, retryMs = 3000) {
   for (let attempt = 1; ; attempt++) {
     const response = await fetcher(request.url, {
       headers: { Accept: "application/json", ...request.headers },

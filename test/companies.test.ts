@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CompaniesHouse, readEmployees, shareOf } from "../src/companies/companiesHouse.ts";
-import { companyKey, lookUp, sizeOf } from "../src/companies/company.ts";
+import { basisOf, companyKey, lookUp, sizeOf } from "../src/companies/company.ts";
 import { compareNames, looksLikeAgency } from "../src/companies/names.ts";
 import { parseSponsors, SponsorIndex } from "../src/companies/sponsors.ts";
 import { CompanyStore } from "../src/companies/store.ts";
@@ -140,6 +140,20 @@ describe("Companies House", () => {
     );
     expect(company.match).toBe("agency");
   });
+  it("does not take a small firm from another trade for a software employer", async () => {
+    const shop = {
+      ...routes,
+      "/company/2": {
+        company_name: "M",
+        sic_codes: ["46310"],
+        accounts: { last_accounts: { type: "micro-entity" } },
+      },
+    };
+    expect(await lookUp("monzo", [ad("Monzo")], nothing, sponsors, house(shop))).toMatchObject({
+      match: "unclear",
+      sponsor: "unclear",
+    });
+  });
   it("uses the list of known agencies", async () => {
     const facts = { legalNames: {}, agencies: ["noir"] };
     expect((await lookUp("noir", [ad("Noir")], facts, sponsors, house({}))).match).toBe("agency");
@@ -203,4 +217,11 @@ it("stores companies and lets both lists expire", () => {
 it("keys boards by board and job sites by company name", () => {
   expect(companyKey({ board: "monzo", company: "Monzo" })).toBe("monzo");
   expect(companyKey({ board: "search", company: "AJ Bell Ltd" })).toBe("aj bell");
+});
+
+it("notices when companies.yaml changes for one employer", () => {
+  const facts = { legalNames: { citi: "Citigroup Global Markets Limited" }, agencies: ["noir"] };
+  expect(basisOf("citi", facts)).not.toBe(basisOf("citi", { legalNames: {}, agencies: [] }));
+  expect(basisOf("noir", facts)).toBe("agency");
+  expect(basisOf("monzo", facts)).toBe("");
 });

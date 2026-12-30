@@ -25,9 +25,10 @@ export function matchSkills(profile: Profile, jobText: string): Set<string> {
   for (const [tag, skill] of Object.entries(profile.skills)) {
     const terms = [skill.label, ...skill.aliases].map(escapeRegex).join("|");
     // A trailing dot is allowed so that "We use Java." matches, but "Node.js" is not "Node".
+    // "Go to market" and "Go live" are not about the language.
     const pattern = new RegExp(
-      `(?<![\\p{L}\\p{N}_])(?:${terms})(?![\\p{L}\\p{N}_+#]|\\.\\p{L})`,
-      "iu",
+      `(?<![\\p{L}\\p{N}_])(?:${terms})(?![\\p{L}\\p{N}_+#]|\\.\\p{L}|(?<=\\bGo)[- ](?:to|live|beyond|above|further|ahead)\\b)`,
+      skill.exact ? "u" : "iu",
     );
     if (pattern.test(jobText)) found.add(tag);
   }

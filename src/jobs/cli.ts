@@ -5,9 +5,10 @@ import { parse } from "yaml";
 import { z } from "zod";
 import { companyKey } from "../companies/company.ts";
 import { CompanyStore } from "../companies/store.ts";
-import { isUkLocation, levelOf } from "./classify.ts";
-import { planTasks, runTasks } from "./fetch.ts";
+import { isCourseAdvert, isUkLocation, levelOf } from "./classify.ts";
+import { getJson, planTasks, runTasks } from "./fetch.ts";
 import type { Salary } from "./job.ts";
+import { reedDetailRequest, withReedDetail } from "./sources.ts";
 import { JobStore } from "./store.ts";
 
 const USAGE = `Usage:
@@ -20,13 +21,38 @@ const USAGE = `Usage:
 const names = z.array(z.string()).default([]);
 const boardsSchema = z.strictObject({ greenhouse: names, lever: names, ashby: names });
 
+/** Reed's search returns only the start of an advert, so read the new ones in full. */
+async function completeReed(store: JobStore, key: string) {
+  const queue = store.incomplete("reed").values();
+  let failed = 0;
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      for (const job of queue) {
+        try {
+          const full = {
+            ...job,
+            ...withReedDetail(job, await getJson(reedDetailRequest(key, job.externalId))),
+          };
+          if (isCourseAdvert(full.description)) store.remove(job.id);
+          else store.update(full);
+        } catch {
+          failed++;
+        }
+      }
+    }),
+  );
+  if (failed > 0) console.error(`reed: ${failed} adverts could not be read in full.`);
+}
+
 async function fetchJobs(store: JobStore) {
   if (existsSync(".env")) loadEnvFile(".env");
   const tasks = planTasks(
     boardsSchema.parse(parse(readFileSync("boards.yaml", "utf8"))),
     process.env,
   );
-  if (!tasks.some((t) => t.source === "reed")) console.log("reed: skipped, no key in .env");
+  for (const source of ["reed", "adzuna"] as const) {
+    if (!tasks.some((t) => t.source === source)) console.log(`${source}: skipped, no key in .env`);
+  }
   const results = await runTasks(tasks);
   let added = 0;
   let closed = 0;
@@ -39,6 +65,8 @@ async function fetchJobs(store: JobStore) {
     added += saved.added;
     closed += saved.closed;
   }
+  const reedKey = process.env.REED_API_KEY?.trim();
+  if (reedKey) await completeReed(store, reedKey);
   const failed = results.filter((r) => !r.jobs).length;
   console.log(
     `${results.length - failed} of ${results.length} requests worked. ` +
@@ -52,7 +80,7 @@ function formatSalary(salary: Salary | undefined) {
   if (!salary) return "salary not given";
   const range = [salary.min, salary.max].flatMap((n) => (n ? [pounds(n)] : []));
   const per = salary.period === "year" ? "" : ` per ${salary.period}`;
-  return [...new Set(range)].join(" - ") + per;
+  return [...new Set(range)].join(" - ") + per + (salary.predicted ? " (site's guess)" : "");
 }
 
 interface ListOptions {
@@ -71,7 +99,7 @@ function listJobs(store: JobStore, options: ListOptions) {
   companyStore.close();
   const jobs = store
     .open()
-    .filter((j) => ((j.salary?.period ?? "year") !== "year") === options.contract)
+    .filter((j) => (j.contract ?? (j.salary?.period ?? "year") !== "year") === options.contract)
     .filter((j) => !options.sponsor || companies.get(companyKey(j))?.sponsor === "yes")
     .filter((j) => options.level === "all" || levelOf(j.title) === options.level)
     .filter(

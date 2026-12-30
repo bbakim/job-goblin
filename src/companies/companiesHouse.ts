@@ -86,6 +86,7 @@ export class CompaniesHouse {
   #headers: Record<string, string>;
   #fetch: typeof fetch;
   #waitUntil = 0;
+  #announced = false;
 
   constructor(key: string, fetcher: typeof fetch = fetch) {
     this.#headers = { Authorization: `Basic ${Buffer.from(`${key}:`).toString("base64")}` };
@@ -96,7 +97,16 @@ export class CompaniesHouse {
   async #get(url: string, accept = "application/json"): Promise<Response | undefined> {
     for (let attempt = 1; ; attempt++) {
       const wait = this.#waitUntil - Date.now();
-      if (wait > 0) await sleep(wait);
+      if (wait > 0) {
+        if (!this.#announced) {
+          this.#announced = true;
+          console.log(
+            `Companies House allows 600 requests in 5 minutes, waiting ${Math.ceil(wait / 1000)} s.`,
+          );
+        }
+        await sleep(wait);
+        this.#announced = false;
+      }
       const response = await this.#fetch(url, {
         headers: { ...this.#headers, Accept: accept },
         signal: AbortSignal.timeout(30_000),

@@ -4,16 +4,25 @@ headline: Software Engineer | Backend
 summary: >-
   Backend engineer with three years of experience in web services.
 
+# Used to rank jobs. The minimum for visa sponsorship (£54,700 a year for software
+# developers in a 37.5-hour week) applies on top of the salary given here.
+preferences:
+  years_of_experience: 3
+  core_skills: [java, spring, postgresql]
+  regions: [London area, Manchester area, Birmingham area] # also: remote jobs anywhere in the UK
+  salary: { min: 55000, max: 65000 }
+
 notice_weeks: 4
 
 # Bullets are reordered for each advert, so each one must make sense on its own.
+# Use exact: true when the lower-case word means something else (Go, REST, React).
 # Each key is a tag for the bullets below. Aliases are other spellings in adverts.
 skills:
   java: { label: Java, group: Languages }
   typescript: { label: TypeScript, group: Languages, aliases: [TS] }
   spring: { label: Spring Boot, group: Backend, aliases: [Spring] }
   postgresql: { label: PostgreSQL, group: Data, aliases: [Postgres] }
-  react: { label: React, group: Frontend, aliases: [React.js, ReactJS] }
+  react: { label: React, group: Frontend, aliases: [React.js, ReactJS], exact: true }
 
 experience:
   - company: Example Ltd

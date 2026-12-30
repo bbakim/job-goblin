@@ -52,7 +52,9 @@ export class JobStore {
       INSERT INTO job (source, board, external_id, fingerprint, data, first_seen, last_seen)
       VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (source, board, external_id) DO UPDATE SET
-        fingerprint = excluded.fingerprint, data = excluded.data,
+        fingerprint = excluded.fingerprint,
+        data = CASE WHEN data ->> 'descriptionComplete' AND NOT excluded.data ->> 'descriptionComplete'
+          THEN data ELSE excluded.data END,
         last_seen = excluded.last_seen, closed_at = NULL`);
     let added = 0;
     let closed = 0;
@@ -79,11 +81,27 @@ export class JobStore {
     return { added, closed };
   }
 
+  /** Jobs of which only the start of the advert is known. */
+  incomplete(source: Source, now = Date.now()): StoredJob[] {
+    return this.open(now).filter((j) => j.source === source && !j.descriptionComplete);
+  }
+
+  update({ id, firstSeen: _, ...job }: StoredJob) {
+    this.#db.prepare("UPDATE job SET data = ? WHERE id = ?").run(JSON.stringify(job), id);
+  }
+
+  remove(id: number) {
+    this.#db.prepare("DELETE FROM job WHERE id = ?").run(id);
+  }
+
   /** Open jobs, newest first. The employer's own board wins over a copy on a job site. */
-  open(): StoredJob[] {
+  open(now = Date.now()): StoredJob[] {
+    // A job site never says that an advert is gone, so stop trusting it after two weeks.
+    const oldest = new Date(now - 14 * 86_400_000).toISOString();
     const rows = this.#db
-      .prepare("SELECT id, fingerprint, data, first_seen FROM job WHERE closed_at IS NULL")
-      .all();
+      .prepare(`SELECT id, fingerprint, data, first_seen FROM job
+        WHERE closed_at IS NULL AND (board <> 'search' OR last_seen >= ?)`)
+      .all(oldest);
     const jobs = rows.map((r) => ({
       key: String(r.fingerprint),
       job: {

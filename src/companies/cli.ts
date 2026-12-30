@@ -5,13 +5,14 @@ import { parse } from "yaml";
 import { z } from "zod";
 import { JobStore, type StoredJob } from "../jobs/store.ts";
 import { CompaniesHouse } from "./companiesHouse.ts";
-import { type Company, companyKey, lookUp, sectorsOf, sizeOf } from "./company.ts";
+import { basisOf, type Company, companyKey, lookUp, sectorsOf, sizeOf } from "./company.ts";
 import { downloadSponsors, SponsorIndex } from "./sponsors.ts";
 import { CompanyStore } from "./store.ts";
 
 const USAGE = `Usage:
   npm run companies:update         look up the employers of all open jobs
-      -- --refresh                 also those checked in the last 30 days
+      -- --refresh                 all of them; without it only new employers, those
+                                   not checked for 30 days and changes in companies.yaml
   npm run companies:list           show the company table
       -- --match confirmed|likely|unclear|none|agency`;
 
@@ -36,14 +37,19 @@ async function update(store: CompanyStore, employers: Map<string, StoredJob[]>, 
   const index = new SponsorIndex(sponsors);
   const house = new CompaniesHouse(key);
   const known = refresh ? new Map<string, Company>() : store.companies(30);
-  const queue = [...employers].filter(([k]) => !known.has(k)).values();
+  const outdated = [...employers].filter(([k]) => {
+    const row = known.get(k);
+    return !row || (row.basis ?? "") !== basisOf(k, employerFacts);
+  });
+  const queue = outdated.values();
   let done = 0;
   let failed = 0;
   await Promise.all(
     Array.from({ length: 4 }, async () => {
       for (const [employer, jobs] of queue) {
         try {
-          store.save(await lookUp(employer, jobs, employerFacts, index, house));
+          const company = await lookUp(employer, jobs, employerFacts, index, house);
+          store.save({ ...company, basis: basisOf(employer, employerFacts) });
           done++;
         } catch (error) {
           failed++;
@@ -52,7 +58,9 @@ async function update(store: CompanyStore, employers: Map<string, StoredJob[]>, 
       }
     }),
   );
-  console.log(`${done} companies looked up, ${failed} failed, ${known.size} already known.`);
+  console.log(
+    `${done} companies looked up, ${failed} failed, ${employers.size - outdated.length} already known.`,
+  );
   if (failed > 0 && done === 0) throw new Error("No company could be looked up.");
 }
 

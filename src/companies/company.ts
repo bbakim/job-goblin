@@ -17,6 +17,8 @@ export interface Company {
   /** Possible registered names when the match is unclear. */
   candidates: string[];
   record?: CompanyRecord | undefined;
+  /** What companies.yaml said at the time. A change there makes the row outdated. */
+  basis?: string | undefined;
 }
 
 /** Board names are stable, job sites only give a company name. */
@@ -27,6 +29,13 @@ export interface KnownEmployers {
   legalNames: Record<string, string>;
   agencies: string[];
 }
+
+export const basisOf = (key: string, { legalNames, agencies }: KnownEmployers) =>
+  agencies.includes(key)
+    ? "agency"
+    : Object.hasOwn(legalNames, key)
+      ? `name: ${legalNames[key]}`
+      : "";
 
 export async function lookUp(
   key: string,
@@ -72,6 +81,11 @@ export async function lookUp(
   }
   // Many unrelated firms share a short name, so a namesake alone proves nothing.
   if (!trusted) return unclear;
+  // "Prima" the insurer is not Prima the food wholesaler, even if that one has a licence.
+  const small = ["micro", "small"].includes(sizeOf(record));
+  if (!confirmed && record && small && !record.sic.some((code) => /^(58|6[1-6]|72)/.test(code))) {
+    return { ...unclear, sponsor: "unclear", sponsorName: undefined };
+  }
   return { ...licensed, match: trusted, record };
 }
 

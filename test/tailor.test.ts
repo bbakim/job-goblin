@@ -13,7 +13,7 @@ describe("matchSkills", () => {
     ["JavaScript only", []],
     ["java/spring, postgres", ["java", "spring", "postgresql"]],
     ["ReactJS and React.js", ["react"]],
-    ["You will react to incidents in springtime", ["react"]], // known limit: "react" as a verb
+    ["You will react to incidents in springtime", []],
     ["", []],
   ])("%s", (text, expected) => {
     expect(match(text)).toEqual(expected);

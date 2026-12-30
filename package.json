@@ -13,6 +13,7 @@
     "jobs:fetch": "node --disable-warning=ExperimentalWarning src/jobs/cli.ts fetch",
     "jobs:list": "node --disable-warning=ExperimentalWarning src/jobs/cli.ts list",
     "jobs:show": "node --disable-warning=ExperimentalWarning src/jobs/cli.ts show",
+    "jobs:rank": "node --disable-warning=ExperimentalWarning src/scoring/cli.ts",
     "companies:update": "node --disable-warning=ExperimentalWarning src/companies/cli.ts update",
     "companies:list": "node --disable-warning=ExperimentalWarning src/companies/cli.ts list",
     "test": "vitest run",
